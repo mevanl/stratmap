@@ -204,7 +204,7 @@ The document schema already stores entities under `phases: BattlePhase[]` with s
 
 ## Branching, CI & Deployment
 
-* **`develop` (default branch):** Active development branch. Pushes and pull requests trigger `.github/workflows/ci.yml` (`npm run lint`, `npm test`, `npm run build`).
+* **`develop` (default branch):** Active development branch. Pushes to `develop` and pull requests targeting `develop` trigger `.github/workflows/ci.yml` (`npm run lint`, `npm test`, `npm run build`).
 * **`prod` (release branch):** Pushing to `prod` triggers `.github/workflows/deploy-prod.yml`, which:
   1. Runs lint, unit tests, and builds with `VITE_BASE_PATH=/stratmap/` (and injects Cloudflare Web Analytics when the `CF_ANALYTICS_TOKEN` repository variable is set)
   2. Deploys `dist/` to GitHub Pages (`https://mevanl.github.io/stratmap/`)
@@ -236,3 +236,10 @@ git checkout develop
 * Multi-phase battle timeline and interpolated unit/arrow animation playback
 * Distance measurement & dynamic map scale bar
 * Custom icon/flag uploads stored locally in IndexedDB
+
+---
+
+## License
+
+Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-or-later`).
+
