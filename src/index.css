@@ -297,6 +297,27 @@
   .ui-input:hover {
     border-color: var(--border-strong);
   }
+
+  /* Native modal dialog styling & scroll containment (Modern Web Guidance) */
+  dialog:modal {
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    width: 100%;
+    max-inline-size: min(38rem, calc(100vw - 1.5rem));
+    max-block-size: calc(100dvh - 2rem);
+    overflow: visible;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(2, 6, 23, 0.58);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
 }
 
 @media (forced-colors: active) {

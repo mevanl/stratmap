@@ -47,11 +47,17 @@ export interface StratMapState {
   announcementNonce: number;
   /** Monotonic counter forcing camera jump when loading a saved/new map */
   cameraSyncNonce: number;
+  /** Monotonic counter triggering automatic fitBounds to imported entities */
+  fitBoundsNonce: number;
 
   // Lifecycle
   hydrateFromCache: () => Promise<void>;
   newMap: () => void;
-  loadDocument: (doc: StratMapDocument, announceText?: string) => void;
+  loadDocument: (
+    doc: StratMapDocument,
+    announceText?: string,
+    options?: { fitToEntities?: boolean }
+  ) => void;
 
   // Selection & tools
   setActiveTool: (tool: ToolId) => void;
@@ -181,6 +187,7 @@ export function createStratMapStore(options: CreateStoreOptions = {}): StoreApi<
     announcement: '',
     announcementNonce: 0,
     cameraSyncNonce: 0,
+    fitBoundsNonce: 0,
 
     hydrateFromCache: async () => {
       if (!enablePersistence) return;
@@ -226,8 +233,9 @@ export function createStratMapStore(options: CreateStoreOptions = {}): StoreApi<
       }));
     },
 
-    loadDocument: (doc, announceText = 'Battle map loaded') => {
+    loadDocument: (doc, announceText = 'Battle map loaded', options) => {
       hasLocalMutation = true;
+      const shouldFit = Boolean(options?.fitToEntities);
       set((state) => ({
         doc: { ...doc, updatedAt: Date.now() },
         activeTool: 'select',
@@ -237,7 +245,8 @@ export function createStratMapStore(options: CreateStoreOptions = {}): StoreApi<
         cursorPoint: null,
         past: [],
         future: [],
-        cameraSyncNonce: state.cameraSyncNonce + 1,
+        cameraSyncNonce: shouldFit ? state.cameraSyncNonce : state.cameraSyncNonce + 1,
+        fitBoundsNonce: shouldFit ? state.fitBoundsNonce + 1 : state.fitBoundsNonce,
         announcement: announceText,
         announcementNonce: state.announcementNonce + 1,
       }));

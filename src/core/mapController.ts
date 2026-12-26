@@ -14,7 +14,7 @@ import {
   SOURCE_IDS,
   updateTacticalThemePaint,
 } from './mapLayers';
-import { triggerFileDownload } from './persistence';
+import { computePhaseBounds, triggerFileDownload } from './persistence';
 import { getActivePhase, getEntityById, stratMapStore, type StratMapState } from './store';
 import { getResolvedTheme, subscribeTheme } from './theme';
 import type {
@@ -64,6 +64,7 @@ export class MapController {
   private dragSession: DragSession | null = null;
   private didDrag = false;
   private lastCameraSyncNonce: number;
+  private lastFitBoundsNonce: number;
   private cameraSaveTimer: ReturnType<typeof setTimeout> | null = null;
   private hoverRafId: number | null = null;
   private pendingHoverPoint: maplibregl.Point | null = null;
@@ -76,6 +77,7 @@ export class MapController {
     this.isDarkUi = getResolvedTheme() === 'dark';
     this.currentBasemap = state.doc.mapConfig.basemapId;
     this.lastCameraSyncNonce = state.cameraSyncNonce;
+    this.lastFitBoundsNonce = state.fitBoundsNonce;
 
     this.map = new maplibregl.Map({
       container,
@@ -196,6 +198,21 @@ export class MapController {
     }
 
     return false;
+  }
+
+  public fitToAllEntities(): void {
+    const phase = getActivePhase(stratMapStore.getState().doc);
+    const bounds = computePhaseBounds(phase.entities);
+    if (!bounds) return;
+
+    const [sw, ne] = bounds;
+    const span = Math.max(Math.abs(ne[0] - sw[0]), Math.abs(ne[1] - sw[1]));
+    if (span < 0.001) {
+      this.map.easeTo({ center: sw, zoom: 9, duration: 500 });
+      return;
+    }
+
+    this.map.fitBounds([sw, ne], { padding: 110, maxZoom: 14, duration: 550 });
   }
 
   public flyToEntity(entityId: string): void {
@@ -350,6 +367,11 @@ export class MapController {
         bearing: next.doc.camera.bearing,
         pitch: next.doc.camera.pitch,
       });
+    }
+
+    if (next.fitBoundsNonce !== this.lastFitBoundsNonce) {
+      this.lastFitBoundsNonce = next.fitBoundsNonce;
+      this.fitToAllEntities();
     }
 
     if (next.activeTool !== prev.activeTool) {

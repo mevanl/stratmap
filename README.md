@@ -131,7 +131,12 @@ flowchart LR
 
 ## Data Model & Extension Guide
 
-Saved maps use a versioned JSON schema (`schemaVersion: 1` in `src/core/types.ts`):
+Saved maps use a versioned JSON schema (`schemaVersion: 1` in `src/core/types.ts`, published at `https://mevanl.github.io/stratmap/schemas/stratmap.v1.schema.json` via `public/schemas/stratmap.v1.schema.json`).
+
+### AI-Generated Battle Maps
+* Use **StratMap menu → Copy AI Prompt** to copy a self-contained prompt template (auto-synced with all valid unit types, echelons, arrow/frontline styles, and `[longitude, latitude]` rules) into any LLM.
+* Use **StratMap menu → Paste / AI JSON…** (or open a `.stratmap.json` file) to load raw JSON or markdown ` ```json ` blocks directly.
+* The importer accepts both canonical `entities` records and AI-friendly arrays (`entities: [...]`), top-level `entities` shorthand, faction references by `id` or `name`, and automatically fits the camera to the battlefield when `camera` is omitted.
 
 ```json
 {
@@ -233,7 +238,7 @@ git checkout develop
 ## Post-MVP Roadmap
 
 * Historical border era packs (e.g., 1815, 1914, 1939, Cold War) plugged into `MAP_ERAS`
-* Multi-phase battle timeline and interpolated unit/arrow animation playback
+* Multi-phase battle timeline and interpolated unit/arrow animation playback (including video exporting)
 * Distance measurement & dynamic map scale bar
 * Custom icon/flag uploads stored locally in IndexedDB
 

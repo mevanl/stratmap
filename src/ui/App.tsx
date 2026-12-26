@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { MapController } from '../core/mapController';
-import { downloadDocumentFile } from '../core/persistence';
+import {
+  downloadDocumentFile,
+  formatImportSummary,
+  type ImportDocumentResult,
+} from '../core/persistence';
 import { stratMapStore } from '../core/store';
 import type { ToolId } from '../core/types';
 import { BasemapSwitcher } from './BasemapSwitcher';
 import { DrawingHint } from './DrawingHint';
 import { MapCanvas } from './MapCanvas';
+import { PasteImportModal } from './PasteImportModal';
 import { RightPanel } from './RightPanel';
 import { ToolDock } from './ToolDock';
 import { TopBar } from './TopBar';
@@ -93,6 +98,7 @@ function handleGlobalKeyDown(
   controller: MapController | null
 ): void {
   if (e.isComposing) return;
+  if (document.querySelector('dialog:modal')) return;
 
   const mod = e.ctrlKey || e.metaKey;
   if (mod && handleModifierShortcut(e)) return;
@@ -141,6 +147,8 @@ export function App() {
   const announcement = useStratStore((s) => s.announcement);
   const announcementNonce = useStratStore((s) => s.announcementNonce);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
+  const [pasteModalOpen, setPasteModalOpen] = useState(false);
   // Collapse side panel by default on phones/narrow tablets so the map & toolbar stay unobstructed
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(
     () => typeof globalThis.innerWidth === 'number' && globalThis.innerWidth < 768
@@ -166,6 +174,12 @@ export function App() {
   }, [errorBanner]);
 
   useEffect(() => {
+    if (!noticeBanner) return;
+    const t = setTimeout(() => setNoticeBanner(null), 5000);
+    return () => clearTimeout(t);
+  }, [noticeBanner]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => handleGlobalKeyDown(e, controllerRef.current);
     globalThis.addEventListener('keydown', onKeyDown);
     return () => globalThis.removeEventListener('keydown', onKeyDown);
@@ -184,6 +198,14 @@ export function App() {
     controllerRef.current?.flyToEntity(id);
   }, []);
 
+  const handleImported = useCallback((result: ImportDocumentResult) => {
+    const summary = formatImportSummary(result);
+    stratMapStore
+      .getState()
+      .loadDocument(result.doc, summary, { fitToEntities: result.shouldFitCamera });
+    setNoticeBanner(summary);
+  }, []);
+
   return (
     <div className="relative h-full w-full overflow-hidden">
       {/* Top HUD bar (banner + toolbar) with flexbox non-overlap guarantee */}
@@ -192,7 +214,12 @@ export function App() {
           rightPanelCollapsed ? 'right-24' : 'right-3 md:right-[20.5rem]'
         }`}
       >
-        <TopBar onExportPng={handleExportPng} onError={setErrorBanner} />
+        <TopBar
+          onExportPng={handleExportPng}
+          onOpenPasteModal={() => setPasteModalOpen(true)}
+          onNotice={setNoticeBanner}
+          onError={setErrorBanner}
+        />
         <div className="flex max-w-full flex-1 justify-start lg:justify-center">
           <ToolDock />
         </div>
@@ -209,6 +236,27 @@ export function App() {
         onCollapsedChange={setRightPanelCollapsed}
         onFocusEntity={handleFocusEntity}
       />
+
+      <PasteImportModal
+        open={pasteModalOpen}
+        onClose={() => setPasteModalOpen(false)}
+        onImported={handleImported}
+        onNotice={setNoticeBanner}
+      />
+
+      {noticeBanner && !errorBanner && (
+        <div className="hud-panel fixed inset-x-3 bottom-16 z-30 mx-auto flex w-fit max-w-lg items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium">
+          <span>{noticeBanner}</span>
+          <button
+            type="button"
+            onClick={() => setNoticeBanner(null)}
+            aria-label="Dismiss notification"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {errorBanner && (
         <div

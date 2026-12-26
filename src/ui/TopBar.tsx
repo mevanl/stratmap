@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
+  ClipboardPaste,
   Download,
   FilePlus2,
   FolderOpen,
@@ -10,9 +11,15 @@ import {
   Loader2,
   Monitor,
   Moon,
+  Sparkles,
   Sun,
 } from 'lucide-react';
-import { downloadDocumentFile, readDocumentFile } from '../core/persistence';
+import { buildAiPromptTemplate } from '../core/aiSpec';
+import {
+  downloadDocumentFile,
+  formatImportSummary,
+  readDocumentFileWithReport,
+} from '../core/persistence';
 import { getActivePhase, stratMapStore } from '../core/store';
 import {
   setThemePreference,
@@ -23,6 +30,8 @@ import { useStratStore, useThemeState } from './useStratStore';
 
 interface TopBarProps {
   onExportPng: () => Promise<void>;
+  onOpenPasteModal: () => void;
+  onNotice: (message: string) => void;
   onError: (message: string) => void;
 }
 
@@ -32,7 +41,12 @@ const THEME_OPTIONS: { id: ThemePreference; label: string; Icon: typeof Sun }[] 
   { id: 'dark', label: 'Dark', Icon: Moon },
 ];
 
-export function TopBar({ onExportPng, onError }: Readonly<TopBarProps>) {
+export function TopBar({
+  onExportPng,
+  onOpenPasteModal,
+  onNotice,
+  onError,
+}: Readonly<TopBarProps>) {
   const menuId = useId();
 
   // Narrow slice subscriptions avoid re-rendering TopBar on map pan/zoom
@@ -148,11 +162,24 @@ export function TopBar({ onExportPng, onError }: Readonly<TopBarProps>) {
     e.target.value = '';
     if (!file) return;
     try {
-      const loaded = await readDocumentFile(file);
-      loadDocument(loaded, `Loaded "${loaded.title}"`);
+      const result = await readDocumentFileWithReport(file);
+      const summary = formatImportSummary(result);
+      loadDocument(result.doc, summary, { fitToEntities: result.shouldFitCamera });
+      onNotice(summary);
       closeMenu(true);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to open file.');
+    }
+  };
+
+  const handleCopyAiPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(buildAiPromptTemplate());
+      announce('Copied AI battle map prompt to clipboard');
+      onNotice('Copied AI prompt to clipboard — paste into any LLM!');
+      closeMenu(true);
+    } catch {
+      onError('Could not access clipboard. Open Paste / AI JSON to copy or view the schema.');
     }
   };
 
@@ -307,6 +334,31 @@ export function TopBar({ onExportPng, onError }: Readonly<TopBarProps>) {
               <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Open .stratmap.json…</span>
             </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                closeMenu(false);
+                onOpenPasteModal();
+              }}
+              className="ui-btn flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium hover:bg-[var(--surface-hover)]"
+            >
+              <ClipboardPaste className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Paste / AI JSON…</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleCopyAiPrompt}
+              className="ui-btn flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium hover:bg-[var(--surface-hover)]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              <span>Copy AI Prompt</span>
+            </button>
+
+            <hr aria-hidden="true" className="my-1.5 border-[var(--border)]" />
 
             <button
               type="button"

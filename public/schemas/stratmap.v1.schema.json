@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mevanl.github.io/stratmap/schemas/stratmap.v1.schema.json",
+  "title": "StratMap Battle Map Document (v1)",
+  "description": "Save format for StratMap (https://mevanl.github.io/stratmap/). All geographic coordinates MUST be in [longitude, latitude] order (WGS84 decimal degrees, e.g. Paris is [2.3522, 48.8566]).",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema reference URL."
+    },
+    "schemaVersion": {
+      "const": 1,
+      "description": "Document schema version. Always 1."
+    },
+    "id": {
+      "type": "string",
+      "description": "Optional unique map identifier (auto-generated on import if omitted)."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Human-readable battle title shown in the top bar."
+    },
+    "updatedAt": {
+      "type": "number",
+      "description": "Optional Unix timestamp in milliseconds."
+    },
+    "camera": {
+      "type": "object",
+      "description": "Optional initial map viewport. If omitted on import, StratMap automatically zooms to fit all entities.",
+      "properties": {
+        "center": { "$ref": "#/$defs/lngLat" },
+        "zoom": { "type": "number", "minimum": 0, "maximum": 22 },
+        "bearing": { "type": "number", "minimum": -180, "maximum": 180 },
+        "pitch": { "type": "number", "minimum": 0, "maximum": 85 }
+      },
+      "required": ["center"]
+    },
+    "mapConfig": {
+      "type": "object",
+      "description": "Optional basemap and historical era settings.",
+      "properties": {
+        "basemapId": {
+          "type": "string",
+          "enum": ["strategic", "topo", "osm", "satellite"],
+          "default": "strategic"
+        },
+        "eraId": {
+          "type": "string",
+          "default": "modern",
+          "description": "Historical border era identifier (currently 'modern')."
+        },
+        "showModernRoads": { "type": "boolean", "default": false },
+        "showModernLabels": { "type": "boolean", "default": true }
+      }
+    },
+    "factions": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Forces/sides participating in the battle.",
+      "items": { "$ref": "#/$defs/faction" }
+    },
+    "activePhaseId": {
+      "type": "string",
+      "description": "Optional ID of the active phase (defaults to phases[0].id)."
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered battle phases (v1 displays phases[0]).",
+      "items": { "$ref": "#/$defs/phase" }
+    },
+    "entities": {
+      "description": "Shorthand alternative to phases[0].entities accepted on import.",
+      "oneOf": [
+        { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/entity" } }
+      ]
+    }
+  },
+  "required": ["title", "factions"],
+  "$defs": {
+    "lngLat": {
+      "type": "array",
+      "description": "Geographic coordinate in [longitude, latitude] order (longitude: -180..180, latitude: -85..85).",
+      "prefixItems": [
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "number", "minimum": -85, "maximum": 85 }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "faction": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique faction ID referenced by entities (auto-generated from name if omitted)." },
+        "name": { "type": "string", "maxLength": 80 },
+        "color": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "description": "Hex color (e.g. '#2563eb' or '#dc2626')."
+        },
+        "affiliation": {
+          "type": "string",
+          "enum": ["friend", "hostile", "neutral", "unknown"],
+          "description": "Controls NATO frame shape: friend=rectangle, hostile=diamond, neutral=square, unknown=quatrefoil."
+        }
+      },
+      "required": ["name", "color"]
+    },
+    "phase": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 80 },
+        "order": { "type": "number" },
+        "entities": {
+          "description": "Canonical saves store a record keyed by entity ID; arrays of entities are also accepted on import.",
+          "oneOf": [
+            { "type": "object", "additionalProperties": { "$ref": "#/$defs/entity" } },
+            { "type": "array", "items": { "$ref": "#/$defs/entity" } }
+          ]
+        }
+      },
+      "required": ["entities"]
+    },
+    "baseEntityProps": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Optional unique entity ID (auto-generated on import if omitted)." },
+        "factionId": { "type": "string", "description": "Matches a faction's id (or name on import)." },
+        "label": { "type": "string", "maxLength": 120, "default": "" },
+        "visible": { "type": "boolean", "default": true },
+        "createdAt": { "type": "number" }
+      }
+    },
+    "unitEntity": {
+      "allOf": [
+        { "$ref": "#/$defs/baseEntityProps" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "unit" },
+            "position": { "$ref": "#/$defs/lngLat" },
+            "symbolSystem": { "type": "string", "enum": ["nato", "generic"], "default": "nato" },
+            "unitType": {
+              "type": "string",
+              "enum": [
+                "infantry",
+                "mechanized",
+                "armor",
+                "artillery",
+                "antitank",
+                "recon",
+                "airborne",
+                "marines",
+                "hq",
+                "garrison",
+                "naval",
+                "air"
+              ],
+              "default": "infantry"
+            },
+            "echelon": {
+              "type": "string",
+              "enum": [
+                "none",
+                "squad",
+                "platoon",
+                "company",
+                "battalion",
+                "regiment",
+                "brigade",
+                "division",
+                "corps",
+                "army",
+                "armyGroup"
+              ],
+              "default": "division"
+            },
+            "scale": { "type": "number", "minimum": 0.4, "maximum": 2.5, "default": 1 },
+            "rotation": { "type": "number", "minimum": -180, "maximum": 180, "default": 0 }
+          },
+          "required": ["kind", "position"]
+        }
+      ]
+    },
+    "arrowEntity": {
+      "allOf": [
+        { "$ref": "#/$defs/baseEntityProps" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "arrow" },
+            "points": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "$ref": "#/$defs/lngLat" },
+              "description": "Ordered waypoints from start to arrowhead tip (2+ points)."
+            },
+            "style": {
+              "type": "string",
+              "enum": ["assault", "planned", "supply", "naval", "airborne"],
+              "default": "assault"
+            },
+            "width": { "type": "number", "minimum": 0.4, "maximum": 2.5, "default": 1 },
+            "curved": { "type": "boolean", "default": true }
+          },
+          "required": ["kind", "points"]
+        }
+      ]
+    },
+    "frontlineEntity": {
+      "allOf": [
+        { "$ref": "#/$defs/baseEntityProps" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "frontline" },
+            "points": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "$ref": "#/$defs/lngLat" }
+            },
+            "style": {
+              "type": "string",
+              "enum": ["standard", "fortified", "dashed"],
+              "default": "standard"
+            },
+            "flipSide": { "type": "boolean", "default": false },
+            "curved": { "type": "boolean", "default": true },
+            "width": { "type": "number", "minimum": 0.5, "maximum": 2.2, "default": 1 }
+          },
+          "required": ["kind", "points"]
+        }
+      ]
+    },
+    "zoneEntity": {
+      "allOf": [
+        { "$ref": "#/$defs/baseEntityProps" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "zone" },
+            "points": {
+              "type": "array",
+              "minItems": 3,
+              "items": { "$ref": "#/$defs/lngLat" },
+              "description": "Polygon vertices (3+ points; automatically closed)."
+            },
+            "fillStyle": { "type": "string", "enum": ["solid", "hatched"], "default": "solid" },
+            "opacity": { "type": "number", "minimum": 0.05, "maximum": 0.9, "default": 0.28 },
+            "borderWidth": { "type": "number", "minimum": 0, "maximum": 8, "default": 2 }
+          },
+          "required": ["kind", "points"]
+        }
+      ]
+    },
+    "textEntity": {
+      "allOf": [
+        { "$ref": "#/$defs/baseEntityProps" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "text" },
+            "position": { "$ref": "#/$defs/lngLat" },
+            "fontSize": { "type": "number", "minimum": 10, "maximum": 48, "default": 15 },
+            "bold": { "type": "boolean", "default": true },
+            "halo": { "type": "boolean", "default": true }
+          },
+          "required": ["kind", "position", "label"]
+        }
+      ]
+    },
+    "entity": {
+      "oneOf": [
+        { "$ref": "#/$defs/unitEntity" },
+        { "$ref": "#/$defs/arrowEntity" },
+        { "$ref": "#/$defs/frontlineEntity" },
+        { "$ref": "#/$defs/zoneEntity" },
+        { "$ref": "#/$defs/textEntity" }
+      ]
+    }
+  }
+}
