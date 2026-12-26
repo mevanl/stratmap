@@ -1,0 +1,353 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  color-scheme: light dark;
+
+  /* Raw palette tokens */
+  --bg-canvas-light: #e2e8f0;
+  --bg-canvas-dark: #0b1120;
+
+  --surface-light: rgba(255, 255, 255, 0.92);
+  --surface-dark: rgba(15, 23, 42, 0.90);
+
+  --surface-solid-light: #ffffff;
+  --surface-solid-dark: #0f172a;
+
+  --surface-subtle-light: #f1f5f9;
+  --surface-subtle-dark: #1e293b;
+
+  --surface-hover-light: #e2e8f0;
+  --surface-hover-dark: #334155;
+
+  --border-light: rgba(15, 23, 42, 0.12);
+  --border-dark: rgba(148, 163, 184, 0.22);
+
+  --border-strong-light: rgba(15, 23, 42, 0.24);
+  --border-strong-dark: rgba(148, 163, 184, 0.38);
+
+  --text-light: #0f172a;
+  --text-dark: #f1f5f9;
+
+  --text-muted-light: #475569;
+  --text-muted-dark: #94a3b8;
+
+  --accent-light: #1d4ed8;
+  --accent-dark: #38bdf8;
+
+  --accent-text-light: #ffffff;
+  --accent-text-dark: #082f49;
+
+  --accent-soft-light: rgba(29, 78, 216, 0.12);
+  --accent-soft-dark: rgba(56, 189, 248, 0.16);
+
+  --danger-light: #b91c1c;
+  --danger-dark: #f87171;
+
+  --scrollbar-thumb-light: #64748b;
+  --scrollbar-thumb-dark: #64748b;
+  --scrollbar-track-light: #e2e8f0;
+  --scrollbar-track-dark: #1e293b;
+
+  --shadow-panel-light: 0 10px 28px -6px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+  --shadow-panel-dark: 0 12px 32px -6px rgba(2, 6, 23, 0.65), 0 2px 8px rgba(2, 6, 23, 0.45);
+
+  /* Fallback assignments for browsers without light-dark() */
+  --bg-canvas: var(--bg-canvas-light);
+  --surface: var(--surface-light);
+  --surface-solid: var(--surface-solid-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --surface-hover: var(--surface-hover-light);
+  --border: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --text: var(--text-light);
+  --text-muted: var(--text-muted-light);
+  --accent: var(--accent-light);
+  --accent-text: var(--accent-text-light);
+  --accent-soft: var(--accent-soft-light);
+  --danger: var(--danger-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --shadow-panel: var(--shadow-panel-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --surface: var(--surface-dark);
+    --surface-solid: var(--surface-solid-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --surface-hover: var(--surface-hover-dark);
+    --border: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --text: var(--text-dark);
+    --text-muted: var(--text-muted-dark);
+    --accent: var(--accent-dark);
+    --accent-text: var(--accent-text-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --danger: var(--danger-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --shadow-panel: var(--shadow-panel-dark);
+  }
+
+  /* Reflect explicit <meta name="color-scheme"> override back into CSS */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --shadow-panel: var(--shadow-panel-dark);
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --shadow-panel: var(--shadow-panel-light);
+  }
+
+  /* Complete manual theme token fallback for browsers with :has() but without light-dark() */
+  @supports not (color: light-dark(white, black)) {
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      --bg-canvas: var(--bg-canvas-dark);
+      --surface: var(--surface-dark);
+      --surface-solid: var(--surface-solid-dark);
+      --surface-subtle: var(--surface-subtle-dark);
+      --surface-hover: var(--surface-hover-dark);
+      --border: var(--border-dark);
+      --border-strong: var(--border-strong-dark);
+      --text: var(--text-dark);
+      --text-muted: var(--text-muted-dark);
+      --accent: var(--accent-dark);
+      --accent-text: var(--accent-text-dark);
+      --accent-soft: var(--accent-soft-dark);
+      --danger: var(--danger-dark);
+      --scrollbar-thumb: var(--scrollbar-thumb-dark);
+      --scrollbar-track: var(--scrollbar-track-dark);
+    }
+
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      --bg-canvas: var(--bg-canvas-light);
+      --surface: var(--surface-light);
+      --surface-solid: var(--surface-solid-light);
+      --surface-subtle: var(--surface-subtle-light);
+      --surface-hover: var(--surface-hover-light);
+      --border: var(--border-light);
+      --border-strong: var(--border-strong-light);
+      --text: var(--text-light);
+      --text-muted: var(--text-muted-light);
+      --accent: var(--accent-light);
+      --accent-text: var(--accent-text-light);
+      --accent-soft: var(--accent-soft-light);
+      --danger: var(--danger-light);
+      --scrollbar-thumb: var(--scrollbar-thumb-light);
+      --scrollbar-track: var(--scrollbar-track-light);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-solid: light-dark(var(--surface-solid-light), var(--surface-solid-dark));
+    --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --surface-hover: light-dark(var(--surface-hover-light), var(--surface-hover-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text: light-dark(var(--text-light), var(--text-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+  }
+
+  accent-color: var(--accent);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Floating glass panels */
+  .hud-panel {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-panel);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: var(--text);
+  }
+
+  /* Accessible toolbar controls */
+  .tool-btn {
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    color: var(--text);
+    background-color: transparent;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  @media (pointer: coarse) {
+    .tool-btn {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tool-btn,
+    .ui-btn {
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
+    }
+  }
+
+  @media (hover: hover) {
+    .tool-btn:not([aria-disabled="true"], [aria-pressed="true"]):hover {
+      background-color: var(--surface-hover);
+    }
+
+    .tool-btn[aria-pressed="true"]:hover {
+      filter: brightness(1.06);
+    }
+  }
+
+  .tool-btn[aria-pressed="true"] {
+    background-color: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .tool-btn[aria-disabled="true"] {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .toolbar-sep {
+    display: inline-block;
+    inline-size: 0;
+    block-size: 1.5rem;
+    border: 0;
+    border-inline-start: 1px solid var(--border-strong);
+    margin: 0 0.25rem;
+    flex-shrink: 0;
+  }
+
+  .color-swatch {
+    forced-color-adjust: none;
+    border: 1px solid rgba(15, 23, 42, 0.25);
+  }
+
+  /* Custom scrollbars with legacy WebKit fallback */
+  .scroller {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .scroller {
+      scrollbar-width: auto;
+    }
+    .scroller::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .scroller::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 4px;
+    }
+    .scroller::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+
+  /* Form controls */
+  .ui-input {
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 0.5rem;
+  }
+
+  .ui-input:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  .tool-btn[aria-pressed="true"],
+  .ui-btn[aria-pressed="true"],
+  [role="menuitemradio"][aria-checked="true"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    border-color: SelectedItem;
+    filter: none;
+  }
+
+  .toolbar-sep {
+    border-color: ButtonText;
+  }
+}
+
+/* Keep MapLibre attribution and zoom controls unobtrusive and theme-aware */
+.maplibregl-ctrl-group {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-panel) !important;
+  backdrop-filter: blur(10px);
+}
+
+.maplibregl-ctrl-group button {
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: none;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(0.95);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    filter: invert(1) brightness(0.95);
+  }
+}
+
+.maplibregl-ctrl-attrib {
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  font-size: 11px !important;
+  backdrop-filter: blur(8px);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--text) !important;
+}
